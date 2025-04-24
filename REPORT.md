@@ -9,21 +9,21 @@
 
 # Assignment 1 - Report
 
-**Student Name: [Your Name]**
+**Student Name: Liubo (Bobby) Yu**
 
-**Student ID: [Your ID]**
+**Student ID: 6902722**
 
 ## 1.1 Proto Personas
 
 ### Persona 1
 
- **[add persona title ]**
+ **Alfred, a nuclear power plant manager**
 
-[add persona description ]
+Alfred is a 46-year-old nuclear power plant manager. His day-to-day schedule is busy with limited free time, just an hour or two every evening.
 
 ### Persona 2
 
-** [add persona title ]**
+**Sylvia, a professional actor**
 
 [add persona description]
 
