@@ -3,10 +3,12 @@ package com.flickfinder;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.notNullValue;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 
 import com.flickfinder.util.Database;
 import com.flickfinder.util.Seeder;
@@ -17,76 +19,109 @@ import io.javalin.Javalin;
  * These are our integration tests.
  * We are testing the application as a whole, including the database.
  */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS) // Added to allow non-static @BeforeAll and @AfterAll methods.
+        // This makes the Javalin app start once before all tests in this class and stops once after all tests are done to make the test suite run faster.
 class IntegrationTests {
 
-	/**
-	 * The Javalin app.*
-	 */
-	Javalin app;
+    /**
+     * The Javalin app.*
+     */
+    Javalin app;
 
-	/**
-	 * The seeder object.
-	 */
-	Seeder seeder;
+    /**
+     * The seeder object.
+     */
+    Seeder seeder;
 
-	/**
-	 * The port number. Try and use a different port number from your main
-	 * application.
-	 */
-	int port = 6000;
+    /**
+     * The port number. Try and use a different port number from your main
+     * application.
+     */
+    int port = 6000;
 
-	/**
-	 * The base URL for our test application.
-	 */
-	String baseURL = "http://localhost:" + port;
+    /**
+     * The base URL for our test application.
+     */
+    String baseURL = "http://localhost:" + port;
 
-	/**
-	 * Bootstraps the application before each test.
-	 */
-	@BeforeEach
-	void setUp() {
-		var url = "jdbc:sqlite::memory:";
-		seeder = new Seeder(url);
-		Database.getInstance(seeder.getConnection());
-		app = AppConfig.startServer(port);
-	}
+    /**
+     * Bootstraps the application before each test.
+     */
+    @BeforeAll
+    void setUp() {
+        baseURL = "http://localhost:" + port;
+        var url = "jdbc:sqlite::memory:";
+        seeder = new Seeder(url);
+        Database.getInstance(seeder.getConnection());
+        app = AppConfig.startServer(port);
+    }
 
-	/**
-	 * Test that the application retrieves a list of all movies.
-	 * Notice how we are checking the actual content of the list.
-	 * At this higher level, we are not concerned with the implementation details.
-	 */
+    /**
+     * Test that the application retrieves a list of all movies.
+     * Notice how we are checking the actual content of the list.
+     * At this higher level, we are not concerned with the implementation details.
+     */
 
-	@Test
-	void retrieves_a_list_of_all_movies() {
-		given().when().get(baseURL + "/movies").then().assertThat().statusCode(200). // Assuming a successful
-												// response returns HTTP
-												// 200
-				body("id", hasItems(1, 2, 3, 4, 5))
-				.body("title", hasItems("The Shawshank Redemption", "The Godfather",
-						"The Godfather: Part II", "The Dark Knight", "12 Angry Men"))
-				.body("year", hasItems(1994, 1972, 1974, 2008, 1957));
-	}
+    @Test
+    void retrieves_a_list_of_all_movies() {
+        given().when().get(baseURL + "/movies").then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
+                .body("id", hasItems(1, 2, 3, 4, 5))
+                .body("title", hasItems("The Shawshank Redemption", "The Godfather", "The Godfather: Part II", "The Dark Knight", "12 Angry Men"))
+                .body("year", hasItems(1994, 1972, 1974, 2008, 1957));
+    }
 
-	@Test
-	void retrieves_a_single_movie_by_id() {
+    @Test
+    void retrieves_a_single_movie_by_id() {
+        given().when().get(baseURL + "/movies/1").then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
+                .body("id", equalTo(1))
+                .body("title", equalTo("The Shawshank Redemption"))
+                .body("year", equalTo(1994));
+    }
 
-		given().when().get(baseURL + "/movies/1").then().assertThat().statusCode(200). // Assuming a successful
-												// response returns HTTP
-												// 200
-				body("id", equalTo(1))
-				.body("title", equalTo("The Shawshank Redemption"))
-				.body("year", equalTo(1994));
-	}
+    @Test
+    void retrieves_a_list_of_all_people() { // Tests GET /people endpoint for retrieving all people.
+        given().when().get(baseURL + "/people").then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
+                .body("", notNullValue()) // Expect the root of the JSON response to be not null
+                .body("size()", equalTo(5)) // Expect 5 people based on Seeder data
+                // Check for specific people by their properties. Adjust if Seeder data changes.
+                .body("find { it.id == 1 }.name", equalTo("Tim Robbins"))
+                .body("find { it.id == 1 }.birth", equalTo(1958))
+                .body("find { it.id == 2 }.name", equalTo("Morgan Freeman"))
+                .body("find { it.id == 2 }.birth", equalTo(1937));
+    }
 
-	/**
-	 * Tears down the application after each test.
-	 * We want to make sure that each test runs in isolation.
-	 */
-	@AfterEach
-	void tearDown() {
-		seeder.closeConnection();
-		app.stop();
-	}
+    @Test
+    void retrieves_a_single_person_by_id_found() { //Tests GET /people/{id} for an existing person.
+        given().when().get(baseURL + "/people/1") // ID 1 is Tim Robbins in Seeder.
+                .then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
+                .body("id", equalTo(1))
+                .body("name", equalTo("Tim Robbins"))
+                .body("birth", equalTo(1958));
+    }
 
+    @Test
+    void retrieves_a_single_person_by_id_not_found() { // Tests GET /people/{id} for a non-existent person.
+        given().when().get(baseURL + "/people/999") // ID that does not exist.
+                .then().assertThat().statusCode(404); // Expect an error response with HTTP 404 - Not Found.
+    }
+
+    @Test
+    void retrieves_a_single_person_by_id_invalid_format() { // Tests GET /people/{id} for an invalid ID format.
+        given().when().get(baseURL + "/people/abc") // Invalid ID format.
+                .then().assertThat().statusCode(400); // Expect an error response with HTTP 400 - Bad Request.
+    }
+
+    /**
+     * Tears down the application after each test.
+     * We want to make sure that each test runs in isolation.
+     */
+    @AfterAll
+    void tearDown() {
+        if (seeder != null) {
+            seeder.closeConnection();
+        }
+        if (app != null) {
+            app.stop();
+        }
+    }
 }
