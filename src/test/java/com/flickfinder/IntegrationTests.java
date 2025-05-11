@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.empty;
 
+import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -262,6 +263,62 @@ class IntegrationTests {
     void retrieveMoviesForInvalidPeopleIdFormat() { // Tests GET /people/{id}/movies with an invalid person ID format.
         given().when().get(baseURL + "/people/xyz/movies") // Invalid person ID.
                 .then().assertThat().statusCode(400);
+    }
+
+    @Test
+    void retrieveMoviesByRatingForYear_DefaultParams() {
+        given().when().get(baseURL + "/movies/ratings/1994")
+                .then().assertThat().statusCode(200)
+                .body("", notNullValue())
+                .body("size()", equalTo(1))
+                .body("[0].id", equalTo(1))
+                .body("[0].title", equalTo("The Shawshank Redemption"))
+                .body("[0].year", equalTo(1994))
+                .body("[0].rating", equalTo(9.3f))
+                .body("[0].votes", equalTo(2200000));
+    }
+
+    @Test
+    void retrieveMoviesByRatingForYear_WithLimit() {
+        given().queryParam("limit", 1).when().get(baseURL + "/movies/ratings/1972")
+                .then().assertThat().statusCode(200)
+                .body("size()", equalTo(1))
+                .body("[0].id", equalTo(2));
+    }
+
+    @Test
+    void retrieveMoviesByRatingForYear_WithVotesFilter() {
+        given().queryParam("votes", 400000).when().get(baseURL + "/movies/ratings/1957")
+                .then().assertThat().statusCode(200)
+                .body("size()", equalTo(1))
+                .body("[0].id", equalTo(5));
+
+        given()
+                .queryParam("votes", 600000).when().get(baseURL + "/movies/ratings/1957")
+                .then().assertThat().statusCode(200)
+                .body("size()", equalTo(0));
+    }
+
+    @Test
+    void retrieveMoviesByRatingForYear_WithLimitAndVotes() {
+        given().queryParam("limit", 1).queryParam("votes", 1000).when().get(baseURL + "/movies/ratings/2008")
+                .then().assertThat().statusCode(200)
+                .body("size()", equalTo(1))
+                .body("[0].id", equalTo(4));
+    }
+
+    @Test
+    void retrieveMoviesByRatingForYear_NoMatchingMovies() {
+        given().when().get(baseURL + "/movies/ratings/1800")
+                .then().assertThat().statusCode(200)
+                .body("size()", equalTo(0));
+    }
+
+    @Test
+    void retrieveMoviesByRatingForYear_InvalidYearPath() {
+        given().when().get(baseURL + "/movies/ratings/abc")
+                .then().assertThat().statusCode(400).contentType(ContentType.TEXT)
+                .body(equalTo("Invalid year format. Year must be an integer."));
     }
 
     /**

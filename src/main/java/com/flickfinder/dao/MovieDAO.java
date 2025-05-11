@@ -4,12 +4,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.flickfinder.model.Movie;
 import com.flickfinder.model.Person;
+import com.flickfinder.model.MovieRating;
 import com.flickfinder.util.Database;
 
 /**
@@ -93,5 +93,39 @@ public class MovieDAO {
             }
         }
         return stars;
+    }
+
+    public List<MovieRating> getMoviesByYearOrderedByRating(int targetYear, int minVotes, int limit) throws SQLException {
+        List<MovieRating> movieRatings = new ArrayList<>();
+
+        // The SQL query joins movies and ratings, filters by year and votes, orders by rating, and limits the result.
+        String sqlQuery = "SELECT m.id, m.title, m.year, r.rating, r.votes " +
+                "FROM movies m " +
+                "JOIN ratings r ON m.id = r.movie_id " +
+                "WHERE m.year = ? AND r.votes > ? " +
+                "ORDER BY r.rating DESC " +
+                "LIMIT ?";
+
+        // Using try-with-resources for PreparedStatement and ResultSet.
+        try (PreparedStatement ps = connection.prepareStatement(sqlQuery)) {
+            // Set the parameters for the PreparedStatement.
+            ps.setInt(1, targetYear);
+            ps.setInt(2, minVotes);
+            ps.setInt(3, limit);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int id = rs.getInt("id");
+                    String title = rs.getString("title");
+                    int movieYear = rs.getInt("year");
+                    double rating = rs.getDouble("rating");
+                    int votes = rs.getInt("votes");
+
+                    // Create a new MovieRating object and add it to the list.
+                    movieRatings.add(new MovieRating(id, title, movieYear, rating, votes));
+                }
+            }
+        } // PreparedStatement and ResultSet are automatically closed here.
+        return movieRatings;
     }
 }

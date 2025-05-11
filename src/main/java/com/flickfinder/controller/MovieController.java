@@ -8,6 +8,7 @@ import io.javalin.http.Context;
 import com.flickfinder.dao.MovieDAO;
 import com.flickfinder.model.Movie;
 import com.flickfinder.model.Person;
+import com.flickfinder.model.MovieRating;
 import io.javalin.http.HttpStatus;
 
 /**
@@ -30,6 +31,7 @@ import io.javalin.http.HttpStatus;
 public class MovieController {
     private final MovieDAO movieDAO;
     private static final int DEFAULT_LIMIT = 50;
+    private static final int DEFAULT_VOTES_THRESHOLD = 1000;
 
     /**
      * Constructs a MovieController object and initializes the movieDAO.
@@ -120,6 +122,83 @@ public class MovieController {
         } catch (SQLException e) {
             e.printStackTrace();
             ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).result("Database error occurred while fetching stars for movie ID: " + ctx.pathParam("id") + "."); // HTTP 500.
+        }
+    }
+
+    public void getMoviesByRatingForYear(Context ctx) {
+        int year;
+        int limit;
+        int votesThreshold; // The value that the actual vote count must be greater than.
+
+        // To parse in the year.
+        try {
+            String yearParam = ctx.pathParam("year");
+            year = Integer.parseInt(yearParam);
+        } catch (NumberFormatException e) {
+            ctx.status(HttpStatus.BAD_REQUEST).result("Invalid year format. Year must be an integer.");
+            return;
+        }
+
+        // To parse in the limit.
+        String limitParam = ctx.queryParam("limit");
+        if (limitParam != null) {
+            try {
+                int parsedLimit = Integer.parseInt(limitParam);
+                if (parsedLimit > 0) {
+                    limit = parsedLimit;
+                } else {
+                    ctx.status(HttpStatus.BAD_REQUEST).result("Limit parameter must be a positive integer.");
+                    return;
+                }
+            } catch (NumberFormatException e) {
+                limit = DEFAULT_LIMIT; // If not a number, use the default.
+            }
+        } else {
+            limit = DEFAULT_LIMIT; // No limit parameter, use the default.
+        }
+
+        limit = DEFAULT_LIMIT; // Start with the default.
+        if (limitParam != null) {
+            try {
+                int parsedLimit = Integer.parseInt(limitParam);
+                if (parsedLimit > 0) {
+                    limit = parsedLimit;
+                }
+            } catch (NumberFormatException e) {
+                // If it is not a number, then the limit remains default.
+            }
+        }
+
+        // To parse in the votes.
+        String votesParam = ctx.queryParam("votes");
+        votesThreshold = DEFAULT_VOTES_THRESHOLD; // Default threshold, movies need more than 1000 votes.
+        if (votesParam != null) {
+            try {
+                int parsedVotes = Integer.parseInt(votesParam);
+                if (parsedVotes >= 0) {
+                    votesThreshold = parsedVotes;
+                } else {
+                    // If the vote parameter is negative, then it is invalid.
+                }
+            } catch (NumberFormatException e) {
+                // If it is not a number, then the votesThreshold remains default.
+            }
+        }
+
+        // Call the DAO Method.
+        try {
+            List<MovieRating> moviesWithRatings = movieDAO.getMoviesByYearOrderedByRating(year, votesThreshold, limit);
+
+            if (moviesWithRatings == null) {
+                // DAO returns an empty list if no records match.
+                ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).result("An unexpected error occurred while retrieving movie ratings.");
+            } else {
+                ctx.json(moviesWithRatings);
+                ctx.status(HttpStatus.OK);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).result("Database error while fetching movies by rating for year " + year);
         }
     }
 }

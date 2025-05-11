@@ -6,6 +6,7 @@ import java.sql.SQLException;
 
 import com.flickfinder.model.Movie;
 import com.flickfinder.model.Person;
+import com.flickfinder.model.MovieRating;
 import com.flickfinder.dao.MovieDAO;
 import io.javalin.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ class MovieControllerTest {
     private MovieDAO movieDAO;
     private MovieController movieController;
     private static final int DEFAULT_LIMIT = 50;
+    private static final int DEFAULT_VOTES_THRESHOLD_TEST = 1000;
 
     @BeforeEach
     void setUp() {
@@ -243,5 +245,122 @@ class MovieControllerTest {
         verify(ctx, times(1)).result(expectedErrorMessage);
         verify(movieDAO, never()).getStarsByMovieId(anyInt());
         verify(ctx, never()).json(any());
+    }
+
+    @Test
+    void testGetMoviesByRatingForYear_Success() throws SQLException {
+        String yearParam = "1994";
+        int yearInt = 1994;
+        List<MovieRating> mockRatings = List.of(new MovieRating(1, "Test Movie", yearInt, 9.0, 1500));
+
+        when(ctx.pathParam("year")).thenReturn(yearParam);
+        when(ctx.queryParam("limit")).thenReturn(null);
+        when(ctx.queryParam("votes")).thenReturn(null);
+        when(movieDAO.getMoviesByYearOrderedByRating(yearInt, DEFAULT_VOTES_THRESHOLD_TEST, DEFAULT_LIMIT)).thenReturn(mockRatings);
+
+        movieController.getMoviesByRatingForYear(ctx);
+
+        verify(movieDAO).getMoviesByYearOrderedByRating(yearInt, DEFAULT_VOTES_THRESHOLD_TEST, DEFAULT_LIMIT);
+        verify(ctx).json(mockRatings);
+        verify(ctx).status(HttpStatus.OK);
+    }
+
+    @Test
+    void testGetMoviesByRatingForYear_CustomLimitAndVotes() throws SQLException {
+        String yearParam = "2000";
+        int yearInt = 2000;
+        String limitParam = "10";
+        int limitInt = 10;
+        String votesParam = "500";
+        int votesInt = 500;
+        List<MovieRating> mockRatings = List.of(new MovieRating(2, "Another Movie", yearInt, 8.0, 600));
+
+        when(ctx.pathParam("year")).thenReturn(yearParam);
+        when(ctx.queryParam("limit")).thenReturn(limitParam);
+        when(ctx.queryParam("votes")).thenReturn(votesParam);
+        when(movieDAO.getMoviesByYearOrderedByRating(yearInt, votesInt, limitInt)).thenReturn(mockRatings);
+
+        movieController.getMoviesByRatingForYear(ctx);
+
+        verify(movieDAO).getMoviesByYearOrderedByRating(yearInt, votesInt, limitInt);
+        verify(ctx).json(mockRatings);
+        verify(ctx).status(HttpStatus.OK);
+    }
+
+    @Test
+    void testGetMoviesByRatingForYear_InvalidYearFormat() throws SQLException {
+        when(ctx.pathParam("year")).thenReturn("abc");
+
+        movieController.getMoviesByRatingForYear(ctx);
+
+        verify(ctx).status(HttpStatus.BAD_REQUEST);
+        verify(ctx).result("Invalid year format. Year must be an integer.");
+        verify(movieDAO, never()).getMoviesByYearOrderedByRating(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void testGetMoviesByRatingForYear_InvalidLimitFormat_UsesDefault() throws SQLException {
+        String yearParam = "1994";
+        int yearInt = 1994;
+        List<MovieRating> mockRatings = List.of(new MovieRating(1, "Test Movie", yearInt, 9.0, 1500));
+
+        when(ctx.pathParam("year")).thenReturn(yearParam);
+        when(ctx.queryParam("limit")).thenReturn("xyz");
+        when(ctx.queryParam("votes")).thenReturn(null);
+        when(movieDAO.getMoviesByYearOrderedByRating(yearInt, DEFAULT_VOTES_THRESHOLD_TEST, DEFAULT_LIMIT)).thenReturn(mockRatings);
+
+        movieController.getMoviesByRatingForYear(ctx);
+
+        verify(movieDAO).getMoviesByYearOrderedByRating(yearInt, DEFAULT_VOTES_THRESHOLD_TEST, DEFAULT_LIMIT);
+        verify(ctx).json(mockRatings);
+        verify(ctx).status(HttpStatus.OK);
+    }
+
+    @Test
+    void testGetMoviesByRatingForYear_InvalidVotesFormat_UsesDefault() throws SQLException {
+        String yearParam = "1994";
+        int yearInt = 1994;
+        List<MovieRating> mockRatings = List.of(new MovieRating(1, "Test Movie", yearInt, 9.0, 1500));
+
+        when(ctx.pathParam("year")).thenReturn(yearParam);
+        when(ctx.queryParam("limit")).thenReturn(null);
+        when(ctx.queryParam("votes")).thenReturn("xyz");
+        when(movieDAO.getMoviesByYearOrderedByRating(yearInt, DEFAULT_VOTES_THRESHOLD_TEST, DEFAULT_LIMIT)).thenReturn(mockRatings);
+
+        movieController.getMoviesByRatingForYear(ctx);
+
+        verify(movieDAO).getMoviesByYearOrderedByRating(yearInt, DEFAULT_VOTES_THRESHOLD_TEST, DEFAULT_LIMIT);
+        verify(ctx).json(mockRatings);
+        verify(ctx).status(HttpStatus.OK);
+    }
+
+    @Test
+    void testGetMoviesByRatingForYear_DAOReturnsEmpty() throws SQLException {
+        String yearParam = "2021";
+        int yearInt = 2021;
+        when(ctx.pathParam("year")).thenReturn(yearParam);
+        when(ctx.queryParam("limit")).thenReturn(null);
+        when(ctx.queryParam("votes")).thenReturn(null);
+        when(movieDAO.getMoviesByYearOrderedByRating(yearInt, DEFAULT_VOTES_THRESHOLD_TEST, DEFAULT_LIMIT)).thenReturn(Collections.emptyList());
+
+        movieController.getMoviesByRatingForYear(ctx);
+
+        verify(ctx).json(Collections.emptyList());
+        verify(ctx).status(HttpStatus.OK);
+    }
+
+    @Test
+    void testGetMoviesByRatingForYear_DAOThrowsSQLException() throws SQLException {
+        String yearParam = "1999";
+        int yearInt = 1999;
+        when(ctx.pathParam("year")).thenReturn(yearParam);
+        when(ctx.queryParam("limit")).thenReturn(null);
+        when(ctx.queryParam("votes")).thenReturn(null);
+        when(movieDAO.getMoviesByYearOrderedByRating(yearInt, DEFAULT_VOTES_THRESHOLD_TEST, DEFAULT_LIMIT)).thenThrow(new SQLException("Database error"));
+
+        movieController.getMoviesByRatingForYear(ctx);
+
+        verify(ctx).status(HttpStatus.INTERNAL_SERVER_ERROR);
+        verify(ctx).result("Database error while fetching movies by rating for year " + yearInt);
     }
 }

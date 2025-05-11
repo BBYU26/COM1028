@@ -3,12 +3,13 @@ package com.flickfinder.dao;
 import java.sql.SQLException;
 import java.util.List;
 
-import com.flickfinder.model.Person;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.flickfinder.model.Movie;
+import com.flickfinder.model.MovieRating;
+import com.flickfinder.model.Person;
 import com.flickfinder.util.Database;
 import com.flickfinder.util.Seeder;
 
@@ -171,6 +172,63 @@ class MovieDAOTest {
         } catch (SQLException e) {
             fail("SQLException thrown.");
         }
+    }
+
+    @Test
+    void testGetMoviesByYearOrderedByRating_FoundAndOrdered() throws SQLException {
+        List<MovieRating> result = movieDAO.getMoviesByYearOrderedByRating(1994, 1000, 5);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(1, result.get(0).getId());
+        assertEquals("The Shawshank Redemption", result.get(0).getTitle());
+        assertEquals(9.3, result.get(0).getRating(), 0.001);
+        assertEquals(2200000, result.get(0).getVotes());
+    }
+
+    @Test
+    void testGetMoviesByYearOrderedByRating_LimitWorks() throws SQLException {
+        List<MovieRating> result = movieDAO.getMoviesByYearOrderedByRating(1972, 0, 1);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(2, result.get(0).getId()); // Should be The Godfather.
+    }
+
+    @Test
+    void testGetMoviesByYearOrderedByRating_VotesFilterWorks() throws SQLException {
+        List<MovieRating> result = movieDAO.getMoviesByYearOrderedByRating(1994, 2000000, 5);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(1, result.get(0).getId()); // Shawshank should be there.
+
+        List<MovieRating> noResult = movieDAO.getMoviesByYearOrderedByRating(1994, 2300000, 5);
+        assertNotNull(noResult);
+        assertTrue(noResult.isEmpty());
+    }
+
+    @Test
+    void testGetMoviesByYearOrderedByRating_YearFilterWorks() throws SQLException {
+        List<MovieRating> result1957 = movieDAO.getMoviesByYearOrderedByRating(1957, 0, 5);
+        assertNotNull(result1957);
+        assertEquals(1, result1957.size());
+        assertEquals(5, result1957.get(0).getId()); // 12 Angry Men.
+
+        List<MovieRating> result2008 = movieDAO.getMoviesByYearOrderedByRating(2008, 0, 5);
+        assertNotNull(result2008);
+        assertEquals(1, result2008.size());
+        assertEquals(4, result2008.get(0).getId()); // The Dark Knight.
+    }
+
+    @Test
+    void testGetMoviesByYearOrderedByRating_NoResultsForYear() throws SQLException {
+        List<MovieRating> result = movieDAO.getMoviesByYearOrderedByRating(2000, 0, 5); // No movies from the year 2000 in seeder.
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void testGetMoviesByYearOrderedByRating_OrderingCheck() throws SQLException {
+        List<MovieRating> result = movieDAO.getMoviesByYearOrderedByRating(1994, 1000, 1);
+        assertEquals(1, result.size());
     }
 
     @AfterEach

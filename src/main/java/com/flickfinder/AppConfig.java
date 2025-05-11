@@ -37,11 +37,6 @@ public class AppConfig {
         MovieController movieController = new MovieController(movieDao);
         PersonController personController = new PersonController(personDao);
 
-        // Uncomment the following lines as you progress through the assessment.
-        // PersonController personController = new PersonController();
-        // PersonDAO personDao = new PersonDAO();
-        // PersonController personController = new PersonController(personDao);
-
         /**
          * Below are the routes for the application.
          * You will need to uncomment these as you progress through the assessment.
@@ -51,7 +46,7 @@ public class AppConfig {
          * pattern matched in the order they are defined.
          * Only uncomment the routes for the functionality you have implemented.
          */
-        // app.get("/movies/ratings/{year}", movieController::getRatingsByYear);
+        app.get("/movies/ratings/{year}", movieController::getMoviesByRatingForYear);
         app.get("/movies", movieController::getAllMovies);
         app.get("/movies/{id}", movieController::getMovieById);
         app.get("/movies/{id}/stars", movieController::getPeopleByMovieId);
