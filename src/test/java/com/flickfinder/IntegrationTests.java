@@ -147,6 +147,50 @@ class IntegrationTests {
                 .then().assertThat().statusCode(400);
     }
 
+    @Test
+    void retrieves_movies_for_person_with_multiple_roles() { // Tests GET /people/{id}/movies for a person who starred in multiple movies.
+        given().when().get(baseURL + "/people/4/movies") // Person ID 4 is Al Pacino.
+                .then().assertThat().statusCode(200)
+                .body("", notNullValue())
+                .body("size()", equalTo(2)) // Expect 2 movies.
+                // Check for Movie 2 ("The Godfather").
+                .body("find { it.id == 2 }.title", equalTo("The Godfather"))
+                .body("find { it.id == 2 }.year", equalTo(1972))
+                // Check for Movie 3 ("The Godfather: Part II").
+                .body("find { it.id == 3 }.title", equalTo("The Godfather: Part II"))
+                .body("find { it.id == 3 }.year", equalTo(1974));
+    }
+
+    @Test
+    void retrieves_movies_for_person_with_one_role() {  // Tests GET /people/{id}/movies for a person who starred in one movie.
+        given().when().get(baseURL + "/people/1/movies") // Person ID 1 is Tim Robbins.
+                .then().assertThat().statusCode(200)
+                .body("", notNullValue())
+                .body("size()", equalTo(1)) // Expect 1 movie.
+                .body("find { it.id == 1 }.title", equalTo("The Shawshank Redemption"))
+                .body("find { it.id == 1 }.year", equalTo(1994));
+    }
+
+    @Test
+    void retrieves_movies_for_person_with_no_starring_roles() { // Tests GET /people/{id}/movies for a person who has not starred in any movies.
+        given().when().get(baseURL + "/people/3/movies") // Person ID 3 is Christopher Nolan.
+                .then().assertThat().statusCode(200)
+                .body("", empty()); // Expect an empty array.
+    }
+
+    @Test
+    void retrieves_movies_for_non_existent_person() { // Tests GET /people/{id}/movies for a non-existent person ID.
+        given().when().get(baseURL + "/people/999/movies") // Non-existent person ID.
+                .then().assertThat().statusCode(200)
+                .body("", empty()); // Expect an empty array.
+    }
+
+    @Test
+    void retrieves_movies_for_invalid_person_id_format() { // Tests GET /people/{id}/movies with an invalid person ID format.
+        given().when().get(baseURL + "/people/xyz/movies") // Invalid person ID.
+                .then().assertThat().statusCode(400);
+    }
+
     /**
      * Tears down the application after each test.
      * We want to make sure that each test runs in isolation.

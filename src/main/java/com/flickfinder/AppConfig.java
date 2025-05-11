@@ -44,7 +44,7 @@ public class AppConfig {
 
         /**
          * Below are the routes for the application.
-         * You will need uncomment these as you progress through the assessment.
+         * You will need to uncomment these as you progress through the assessment.
          * Do not:
          * - change the strings and methods passed to the get() method.
          * - change the order of the routes. Order matters in Javalin, as the routes are
@@ -58,7 +58,7 @@ public class AppConfig {
 
         app.get("/people", personController::getAllPeople);
         app.get("/people/{id}", personController::getPersonById);
-        // app.get("/people/{id}/movies", personController::getMoviesStarringPerson);
+        app.get("/people/{id}/movies", personController::getMoviesStarringPerson);
 
         return app;
     }

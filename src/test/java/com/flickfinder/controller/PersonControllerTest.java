@@ -3,12 +3,14 @@ package com.flickfinder.controller;
 import static org.mockito.Mockito.*;
 
 import com.flickfinder.dao.PersonDAO;
+import com.flickfinder.model.Movie;
 import com.flickfinder.model.Person;
 import io.javalin.http.Context;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.sql.SQLException;
 
@@ -24,6 +26,10 @@ class PersonControllerTest {
         mockCtx = mock(Context.class); // Creates a mock object of Context.
 
         personController = new PersonController(mockPersonDAO); // Starts a new controller with the mock DAO.
+
+        when(mockCtx.status(anyInt())).thenReturn(mockCtx);
+        when(mockCtx.json(any())).thenReturn(mockCtx);
+        when(mockCtx.result(anyString())).thenReturn(mockCtx);
     }
 
     @Test
@@ -83,7 +89,7 @@ class PersonControllerTest {
 
     @Test
     void testGetPersonById_NotFound() throws SQLException {
-        int personId = 99; // An Id which does not exist.
+        int personId = 99; // An id which does not exist.
         when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
         when(mockPersonDAO.getPersonById(personId)).thenReturn(null);
         when(mockCtx.status(404)).thenReturn(mockCtx);
@@ -125,6 +131,71 @@ class PersonControllerTest {
         verify(mockCtx, times(1)).status(400);
         verify(mockCtx, times(1)).result("Invalid person ID format.");
         verify(mockPersonDAO, never()).getPersonById(anyInt());
+        verify(mockCtx, never()).json(any());
+    }
+
+    @Test
+    void testGetMoviesStarringPerson() throws SQLException { // Tests getMoviesStarringPerson when movies are found for a person.
+        int personId = 1;
+        List<Movie> testMovies = new ArrayList<>();
+        testMovies.add(new Movie(10, "Test One", 2020));
+        testMovies.add(new Movie(11, "Test Two", 2021));
+
+        when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
+        when(mockPersonDAO.getMoviesByStarId(personId)).thenReturn(testMovies);
+
+        personController.getMoviesStarringPerson(mockCtx);
+
+        verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
+        verify(mockCtx, times(1)).json(testMovies);
+        verify(mockCtx, times(1)).status(200);
+    }
+
+    @Test
+    void testGetMoviesStarringPerson_NoMoviesFound() throws SQLException { // Tests getMoviesStarringPerson when a person has starred in no movies, an empty list is returned.
+        int personId = 2;
+        List<Movie> emptyMovieList = Collections.emptyList();
+
+        when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
+        when(mockPersonDAO.getMoviesByStarId(personId)).thenReturn(emptyMovieList);
+
+        personController.getMoviesStarringPerson(mockCtx);
+
+        verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
+        verify(mockCtx, times(1)).json(emptyMovieList);
+        verify(mockCtx, times(1)).status(200);
+    }
+
+    @Test
+    void testGetMoviesStarringPerson_SQLException() throws SQLException { // Tests getMoviesStarringPerson when the DAO throws an SQLException.
+        int personId = 3;
+        // This message should match the PersonController's getMoviesStarringPerson SQLException message.
+        String expectedErrorMessage = "Database error occurred while fetching movies for person ID: " + personId + ".";
+
+        when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
+        when(mockPersonDAO.getMoviesByStarId(personId)).thenThrow(new SQLException("Test DB Error for movies by star"));
+
+        personController.getMoviesStarringPerson(mockCtx);
+
+        verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
+        verify(mockCtx, times(1)).status(500);
+        verify(mockCtx, times(1)).result(expectedErrorMessage);
+        verify(mockCtx, never()).json(any());
+    }
+
+    @Test
+    void testGetMoviesStarringPerson_InvalidPersonIdFormat() throws SQLException { // Tests getMoviesStarringPerson when the person ID in the path is invalid.
+        String invalidPersonId = "xyz";
+        // This message should match the PersonController's getMoviesStarringPerson NumberFormatException message.
+        String expectedErrorMessage = "Invalid person ID format for movie lookup.";
+
+        when(mockCtx.pathParam("id")).thenReturn(invalidPersonId);
+
+        personController.getMoviesStarringPerson(mockCtx);
+
+        verify(mockCtx, times(1)).status(400);
+        verify(mockCtx, times(1)).result(expectedErrorMessage);
+        verify(mockPersonDAO, never()).getMoviesByStarId(anyInt());
         verify(mockCtx, never()).json(any());
     }
 }

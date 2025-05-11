@@ -2,6 +2,7 @@ package com.flickfinder.controller;
 
 import com.flickfinder.dao.PersonDAO;
 import com.flickfinder.model.Person;
+import com.flickfinder.model.Movie;
 import io.javalin.http.Context;
 
 import java.sql.SQLException;
@@ -59,6 +60,28 @@ public class PersonController {
         } catch (SQLException e) {
             e.printStackTrace(); // Can later be improved with SLF4J logging.
             ctx.status(500).result("Database error while fetching person with id " + ctx.pathParam("id"));
+        }
+    }
+
+    public void getMoviesStarringPerson(Context ctx) { // Handle the HTTP GET request to retrieve all movies a specific person has starred in.
+        try {
+            String personIdParam = ctx.pathParam("id"); // "id" is the placeholder in /people/{id}/movies.
+            int personId;
+            try {
+                personId = Integer.parseInt(personIdParam);
+            } catch (NumberFormatException e) {
+                ctx.status(400).result("Invalid person ID format for movie lookup."); // HTTP 400 Bad Request.
+                return;
+            }
+
+            List<Movie> movies = personDAO.getMoviesByStarId(personId);
+
+            // An empty list should be returned if no movies are found or the person's ID does not exist in the star table.
+            ctx.json(movies);
+            ctx.status(200);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            ctx.status(500).result("Database error occurred while fetching movies for person ID: " + ctx.pathParam("id") + "."); // HTTP 500 Internal Server Error.
         }
     }
 }

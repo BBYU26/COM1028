@@ -113,7 +113,7 @@ class MovieDAOTest {
             assertEquals("Tim Robbins", star1.getName());
             assertEquals(1958, star1.getBirth());
 
-            // Check details of the second star (Morgan Freeman, ID 2).
+            // Check the details of the second star (Morgan Freeman, ID 2).
             Person star2 = stars.stream().filter(p -> p.getId() == 2).findFirst().orElse(null);
             assertNotNull(star2, "Star with ID 2 (Morgan Freeman) should be in the list.");
             assertEquals("Morgan Freeman", star2.getName());

@@ -1,6 +1,7 @@
 package com.flickfinder.dao;
 
 import com.flickfinder.model.Person;
+import com.flickfinder.model.Movie;
 import com.flickfinder.util.Database;
 
 import java.util.List;
@@ -34,7 +35,6 @@ public class PersonDAO {
                 people.add(person);
             }
         } // The statement and rs are automatically closed here due to using a try-with-resources block.
-
         return people;
     }
 
@@ -56,7 +56,29 @@ public class PersonDAO {
                 }
             }
         } // rs and ps are automatically closed due to using a try-with-resources block.
-
         return person;
+    }
+
+    public List<Movie> getMoviesByStarId(int personId) throws SQLException { // Retrieves a list of movies that a specific person acted in.
+        List<Movie> movies = new ArrayList<>();
+
+        // SQL query to select movies for a given person_id from the star table, joins movie table with star table.
+        String sqlQuery = "SELECT m.id, m.title, m.year " + "FROM movies m " + "JOIN stars s ON m.id = s.movie_id " + "WHERE s.person_id = ?";
+
+        try (PreparedStatement ps = connection.prepareStatement(sqlQuery)) {
+            ps.setInt(1, personId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int movieId = rs.getInt("id");
+                    String title = rs.getString("title");
+                    int year = rs.getInt("year");
+
+                    // Create a new Movie object and add it to the list.
+                    movies.add(new Movie(movieId, title, year));
+                }
+            }
+        } // PreparedStatement and ResultSet are automatically closed here.
+        return movies;
     }
 }
