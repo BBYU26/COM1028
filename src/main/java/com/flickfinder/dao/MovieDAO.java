@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.flickfinder.model.Movie;
+import com.flickfinder.model.Person;
 import com.flickfinder.util.Database;
 
 /**
@@ -25,7 +26,7 @@ public class MovieDAO {
     private final Connection connection;
 
     /**
-     * Constructs a SQLiteMovieDAO object and gets the database connection.
+     * Constructs an SQLiteMovieDAO object and gets the database connection.
      */
     public MovieDAO() {
         Database database = Database.getInstance();
@@ -41,7 +42,6 @@ public class MovieDAO {
 
     public List<Movie> getAllMovies() throws SQLException {
         List<Movie> movies = new ArrayList<>();
-
         Statement statement = connection.createStatement();
 
         // I've set the limit to 10 for development purposes - you should do the same.
@@ -62,7 +62,6 @@ public class MovieDAO {
      * @throws SQLException if a database error occurs
      */
     public Movie getMovieById(int id) throws SQLException {
-
         String statement = "select * from movies where id = ?";
         PreparedStatement ps = connection.prepareStatement(statement);
         ps.setInt(1, id);
@@ -73,5 +72,29 @@ public class MovieDAO {
         }
 
         return null; // Returns null if the id does not return a movie.
+    }
+
+    public List<Person> getStarsByMovieId(int movieId) throws SQLException {
+        List<Person> stars = new ArrayList<>();
+
+        // SQL query to select the stars for a given movie_id.
+        String sqlQuery = "SELECT p.id, p.name, p.birth " + "FROM people p " + "JOIN stars s ON p.id = s.person_id " + "WHERE s.movie_id = ?";
+
+        try (PreparedStatement ps = connection.prepareStatement(sqlQuery)) {
+            ps.setInt(1, movieId); // Set the movieId parameter in the query.
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int personId = rs.getInt("id");
+                    String name = rs.getString("name");
+                    int birthYear = rs.getInt("birth");
+
+                    // Create a new Person object and add it to the list.
+                    stars.add(new Person(personId, name, birthYear));
+                }
+            }
+        } // PreparedStatement and ResultSet are automatically closed here.
+
+        return stars; // Return the list of stars (can be empty).
     }
 }

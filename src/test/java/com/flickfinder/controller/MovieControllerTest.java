@@ -1,17 +1,18 @@
 package com.flickfinder.controller;
 
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import java.sql.SQLException;
 
+import com.flickfinder.model.Person;
+import com.flickfinder.dao.MovieDAO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import com.flickfinder.dao.MovieDAO;
-
 import io.javalin.http.Context;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Test for the Movie Controller.
@@ -44,6 +45,10 @@ class MovieControllerTest {
 
         // We create an instance of the MovieController class and pass the mock object
         movieController = new MovieController(movieDAO);
+
+        when(ctx.status(anyInt())).thenReturn(ctx);
+        when(ctx.json(any())).thenReturn(ctx);
+        when(ctx.result(anyString())).thenReturn(ctx);
     }
 
     /**
@@ -118,5 +123,68 @@ class MovieControllerTest {
         when(movieDAO.getMovieById(1)).thenReturn(null);
         movieController.getMovieById(ctx);
         verify(ctx).status(404);
+    }
+
+    @Test
+    void testGetPeopleByMovieId() throws SQLException { // Tests getPeopleByMovieId when stars are found for a movie.
+        int movieId = 1;
+        List<Person> testStars = new ArrayList<>();
+        testStars.add(new Person(101, "Star One", 1980));
+        testStars.add(new Person(102, "Star Two", 1990));
+
+        when(ctx.pathParam("id")).thenReturn(String.valueOf(movieId));
+        when(movieDAO.getStarsByMovieId(movieId)).thenReturn(testStars);
+
+        movieController.getPeopleByMovieId(ctx);
+
+        verify(movieDAO, times(1)).getStarsByMovieId(movieId);
+        verify(ctx, times(1)).json(testStars);
+        verify(ctx, times(1)).status(200);
+    }
+
+    @Test
+    void testGetPeopleByMovieId_NoStars() throws SQLException { // Tests getPeopleByMovieId when a movie has no stars.
+        int movieId = 2;
+        List<Person> emptyList = Collections.emptyList(); // An empty list should be returned.
+
+        when(ctx.pathParam("id")).thenReturn(String.valueOf(movieId));
+        when(movieDAO.getStarsByMovieId(movieId)).thenReturn(emptyList);
+
+        movieController.getPeopleByMovieId(ctx);
+
+        verify(movieDAO, times(1)).getStarsByMovieId(movieId);
+        verify(ctx, times(1)).json(emptyList);
+        verify(ctx, times(1)).status(200);
+    }
+
+    @Test
+    void testGetPeopleByMovieId_SQLException() throws SQLException { // Tests getPeopleByMovieId when the DAO throws an SQLException.
+        int movieId = 3;
+        String expectedErrorMessage = "Database error occurred while fetching stars for movie ID: " + movieId + ".";
+
+        when(ctx.pathParam("id")).thenReturn(String.valueOf(movieId));
+        when(movieDAO.getStarsByMovieId(movieId)).thenThrow(new SQLException("Test DB Error."));
+
+        movieController.getPeopleByMovieId(ctx);
+
+        verify(movieDAO, times(1)).getStarsByMovieId(movieId);
+        verify(ctx, times(1)).status(500);
+        verify(ctx, times(1)).result(expectedErrorMessage);
+        verify(ctx, never()).json(any());
+    }
+
+    @Test
+    void testGetPeopleByMovieId_InvalidMovieIdFormat() throws SQLException { // Tests getPeopleByMovieId when the movie ID in the path is invalid.
+        String invalidMovieId = "abc";
+        String expectedErrorMessage = "Invalid movie ID format for stars lookup.";
+
+        when(ctx.pathParam("id")).thenReturn(invalidMovieId);
+
+        movieController.getPeopleByMovieId(ctx);
+
+        verify(ctx, times(1)).status(400);
+        verify(ctx, times(1)).result(expectedErrorMessage);
+        verify(movieDAO, never()).getStarsByMovieId(anyInt());
+        verify(ctx, never()).json(any());
     }
 }

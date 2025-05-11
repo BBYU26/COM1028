@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.collection.IsEmptyCollection.empty;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -109,6 +110,41 @@ class IntegrationTests {
     void retrieves_a_single_person_by_id_invalid_format() { // Tests GET /people/{id} for an invalid ID format.
         given().when().get(baseURL + "/people/abc") // Invalid ID format.
                 .then().assertThat().statusCode(400); // Expect an error response with HTTP 400 - Bad Request.
+    }
+
+    @Test
+    void retrieves_stars_for_movie_with_multiple_stars() { // Tests GET /movies/{id}/stars for a movie with multiple stars.
+        given().when().get(baseURL + "/movies/1/stars") // Movie ID 1.
+                .then().assertThat().statusCode(200).body("", notNullValue()).body("size()", equalTo(2)) // Expect 2 stars.
+                // Check for Tim Robbins (ID 1).
+                .body("find { it.id == 1 }.name", equalTo("Tim Robbins"))
+                .body("find { it.id == 1 }.birth", equalTo(1958))
+                // Check for Morgan Freeman (ID 2).
+                .body("find { it.id == 2 }.name", equalTo("Morgan Freeman"))
+                .body("find { it.id == 2 }.birth", equalTo(1937));
+    }
+
+    @Test
+    void retrieves_stars_for_movie_with_one_star() { // Tests GET /movies/{id}/stars for a movie with a single star.
+        given().when().get(baseURL + "/movies/5/stars") // Movie ID 5.
+                .then().assertThat().statusCode(200)
+                .body("", notNullValue())
+                .body("size()", equalTo(1)) // Expect 1 star.
+                .body("find { it.id == 5 }.name", equalTo("Henry Fonda"))
+                .body("find { it.id == 5 }.birth", equalTo(1905));
+    }
+
+    @Test
+    void retrieves_stars_for_non_existent_movie() { // Tests GET /movies/{id}/stars for a non-existent movie ID.
+        given().when().get(baseURL + "/movies/999/stars") // Non-existent movie ID.
+                .then().assertThat().statusCode(200)
+                .body("", empty()); // Expect an empty JSON array [].
+    }
+
+    @Test
+    void retrieves_stars_for_invalid_movie_id_format() { // Tests GET /movies/{id}/stars with an invalid movie ID format.
+        given().when().get(baseURL + "/movies/abc/stars") // Invalid movie ID.
+                .then().assertThat().statusCode(400);
     }
 
     /**
