@@ -3,8 +3,9 @@ package com.flickfinder;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
-import static org.hamcrest.collection.IsEmptyCollection.empty;
+import static org.hamcrest.Matchers.empty;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -43,7 +44,7 @@ class IntegrationTests {
     /**
      * The base URL for our test application.
      */
-    String baseURL = "http://localhost:" + port;
+    String baseURL;
 
     /**
      * Bootstraps the application before each test.
@@ -64,27 +65,63 @@ class IntegrationTests {
      */
 
     @Test
-    void retrieves_a_list_of_all_movies() {
-        given().when().get(baseURL + "/movies").then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
+    void retrieveAllMovies_NoLimit() { // Tests GET /movies endpoint for retrieving all movies.
+        given().when().get(baseURL + "/movies") // No limit parameter.
+                .then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
+                // Seeder adds 5 movies, controller defaults to 50, so 5 should be returned.
+                .body("", hasSize(5))
                 .body("id", hasItems(1, 2, 3, 4, 5))
                 .body("title", hasItems("The Shawshank Redemption", "The Godfather", "The Godfather: Part II", "The Dark Knight", "12 Angry Men"))
                 .body("year", hasItems(1994, 1972, 1974, 2008, 1957));
     }
 
     @Test
-    void retrieves_a_single_movie_by_id() {
-        given().when().get(baseURL + "/movies/1").then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
+    void retrieveMovies_WithSpecificLimit() { // Tests GET /movies endpoint with a specific limit.
+        given().queryParam("limit", 2).when().get(baseURL + "/movies").then().assertThat().statusCode(200)
+                .body("", hasSize(2));
+    }
+
+    @Test
+    void retrieveMovies_WithLimitZero() { // Tests GET /movies endpoint with a limit of 0.
+        given().queryParam("limit", 0).when().get(baseURL + "/movies").then().assertThat().statusCode(200)
+                .body("", hasSize(5));
+    }
+
+    @Test
+    void retrieveMovies_WithLimitExceedingData() { // Tests GET /movies endpoint with a limit exceeding the available data.
+        given().queryParam("limit", 10).when().get(baseURL + "/movies").then().assertThat().statusCode(200)
+                .body("", hasSize(5)); // Should return all 5 available from seeder.
+    }
+
+    @Test
+    void retrieveMovies_WithInvalidLimitFormatString() { // Tests GET /movies endpoint with an invalid limit format.
+        given().queryParam("limit", "abc").when().get(baseURL + "/movies").then().assertThat()
+                .statusCode(200) // The Controller defaults to 50 when the limit is invalid.
+                .body("", hasSize(5));
+    }
+
+    @Test
+    void retrieveMovies_WithInvalidLimitNegative() { // Tests GET /movies endpoint with a negative limit.
+        given().queryParam("limit", -5).when().get(baseURL + "/movies").then().assertThat()
+                .statusCode(200) // The Controller defaults to 50 when the limit is invalid.
+                .body("", hasSize(5));
+    }
+
+    @Test
+    void retrieveSingleMovieById() {
+        given().when().get(baseURL + "/movies/1").then().assertThat()
+                .statusCode(200) // The successful response should return HTTP 200.
                 .body("id", equalTo(1))
                 .body("title", equalTo("The Shawshank Redemption"))
                 .body("year", equalTo(1994));
     }
 
     @Test
-    void retrieves_a_list_of_all_people() { // Tests GET /people endpoint for retrieving all people.
-        given().when().get(baseURL + "/people").then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
-                .body("", notNullValue()) // Expect the root of the JSON response to be not null
-                .body("size()", equalTo(5)) // Expect 5 people based on Seeder data
-                // Check for specific people by their properties. Adjust if Seeder data changes.
+    void retrieveAllPeople_NoLimit() { // Tests GET /people endpoint for retrieving all people.
+        given().when().get(baseURL + "/people") // No limit parameter.
+                .then().assertThat().statusCode(200) // Successful response returns HTTP 200.
+                .body("", notNullValue()) // The root of the JSON response should not be null.
+                .body("size()", equalTo(5)) // Expect 5 people based on Seeder data.
                 .body("find { it.id == 1 }.name", equalTo("Tim Robbins"))
                 .body("find { it.id == 1 }.birth", equalTo(1958))
                 .body("find { it.id == 2 }.name", equalTo("Morgan Freeman"))
@@ -92,28 +129,64 @@ class IntegrationTests {
     }
 
     @Test
-    void retrieves_a_single_person_by_id_found() { //Tests GET /people/{id} for an existing person.
-        given().when().get(baseURL + "/people/1") // ID 1 is Tim Robbins in Seeder.
-                .then().assertThat().statusCode(200) // Assuming a successful response returns HTTP 200.
+    void retrievePeople_WithSpecificLimit() { // Tests GET /people endpoint with a specific limit.
+        given().queryParam("limit", 3).when().get(baseURL + "/people").then().assertThat().statusCode(200).body("", hasSize(3));
+    }
+
+    @Test
+    void retrievePeople_WithLimitZero() { // Tests GET /people endpoint with a limit of 0.
+        given().queryParam("limit", 0).when().get(baseURL + "/people").then().assertThat().statusCode(200).body("", hasSize(5));
+    }
+
+    @Test
+    void retrievePeople_WithLimitExceedingData() { // Tests GET /people endpoint with a limit exceeding the available data.
+        given().queryParam("limit", 10).when().get(baseURL + "/people").then().assertThat().statusCode(200)
+                .body("", hasSize(5)); // Should return all 5 available from seeder
+    }
+
+    @Test
+    void retrievePeople_WithInvalidLimitFormatString() { // Tests GET /people endpoint with an invalid limit format.
+        given().queryParam("limit", "xyz").when().get(baseURL + "/people").then().assertThat()
+                .statusCode(200) // The Controller defaults to 50 when the limit is invalid.
+                .body("", hasSize(5));
+    }
+
+    @Test
+    void retrievePeople_WithInvalidLimitNegative() { // Tests GET /people endpoint with a negative limit.
+        given().queryParam("limit", -1).when().get(baseURL + "/people").then().assertThat()
+                .statusCode(200) // The Controller defaults to 50 when the limit is invalid.
+                .body("", hasSize(5));
+    }
+
+    @Test
+    void retrieveSinglePersonById_Found() { // Tests GET /people/{id} for an existing person.
+        given().when()
+                .get(baseURL + "/people/1") // ID 1 is Tim Robbins in Seeder.
+                .then().assertThat()
+                .statusCode(200) // Successful response returns HTTP 200.
                 .body("id", equalTo(1))
                 .body("name", equalTo("Tim Robbins"))
                 .body("birth", equalTo(1958));
     }
 
     @Test
-    void retrieves_a_single_person_by_id_not_found() { // Tests GET /people/{id} for a non-existent person.
-        given().when().get(baseURL + "/people/999") // ID that does not exist.
-                .then().assertThat().statusCode(404); // Expect an error response with HTTP 404 - Not Found.
+    void retrieveSinglePersonById_NotFound() { // Tests GET /people/{id} for a non-existent person.
+        given().when()
+                .get(baseURL + "/people/999") // ID does not exist.
+                .then().assertThat()
+                .statusCode(404); // Expect an error response with HTTP 404 - Not Found.
     }
 
     @Test
-    void retrieves_a_single_person_by_id_invalid_format() { // Tests GET /people/{id} for an invalid ID format.
-        given().when().get(baseURL + "/people/abc") // Invalid ID format.
-                .then().assertThat().statusCode(400); // Expect an error response with HTTP 400 - Bad Request.
+    void retrieveSinglePersonById_InvalidFormat() { // Tests GET /people/{id} for an invalid ID format.
+        given().when()
+                .get(baseURL + "/people/abc") // Invalid ID format.
+                .then().assertThat()
+                .statusCode(400); // Expect an error response with HTTP 400 - Bad Request.
     }
 
     @Test
-    void retrieves_stars_for_movie_with_multiple_stars() { // Tests GET /movies/{id}/stars for a movie with multiple stars.
+    void retrieveStarsForMovieWithMultipleStars() { // Tests GET /movies/{id}/stars for a movie with multiple stars.
         given().when().get(baseURL + "/movies/1/stars") // Movie ID 1.
                 .then().assertThat().statusCode(200).body("", notNullValue()).body("size()", equalTo(2)) // Expect 2 stars.
                 // Check for Tim Robbins (ID 1).
@@ -125,7 +198,7 @@ class IntegrationTests {
     }
 
     @Test
-    void retrieves_stars_for_movie_with_one_star() { // Tests GET /movies/{id}/stars for a movie with a single star.
+    void retrieveStarsForMovieWithOneStar() { // Tests GET /movies/{id}/stars for a movie with a single star.
         given().when().get(baseURL + "/movies/5/stars") // Movie ID 5.
                 .then().assertThat().statusCode(200)
                 .body("", notNullValue())
@@ -135,20 +208,20 @@ class IntegrationTests {
     }
 
     @Test
-    void retrieves_stars_for_non_existent_movie() { // Tests GET /movies/{id}/stars for a non-existent movie ID.
+    void retrieveStarsForNonExistentMovie() { // Tests GET /movies/{id}/stars for a non-existent movie ID.
         given().when().get(baseURL + "/movies/999/stars") // Non-existent movie ID.
                 .then().assertThat().statusCode(200)
                 .body("", empty()); // Expect an empty JSON array [].
     }
 
     @Test
-    void retrieves_stars_for_invalid_movie_id_format() { // Tests GET /movies/{id}/stars with an invalid movie ID format.
+    void retrieveStarsForInvalidMovieIdFormat() { // Tests GET /movies/{id}/stars with an invalid movie ID format.
         given().when().get(baseURL + "/movies/abc/stars") // Invalid movie ID.
                 .then().assertThat().statusCode(400);
     }
 
     @Test
-    void retrieves_movies_for_person_with_multiple_roles() { // Tests GET /people/{id}/movies for a person who starred in multiple movies.
+    void retrieveMoviesForPeopleWithMultipleRoles() { // Tests GET /people/{id}/movies for a person who starred in multiple movies.
         given().when().get(baseURL + "/people/4/movies") // Person ID 4 is Al Pacino.
                 .then().assertThat().statusCode(200)
                 .body("", notNullValue())
@@ -162,7 +235,7 @@ class IntegrationTests {
     }
 
     @Test
-    void retrieves_movies_for_person_with_one_role() {  // Tests GET /people/{id}/movies for a person who starred in one movie.
+    void retrieveMoviesForPeopleWithOneRole() {  // Tests GET /people/{id}/movies for a person who starred in one movie.
         given().when().get(baseURL + "/people/1/movies") // Person ID 1 is Tim Robbins.
                 .then().assertThat().statusCode(200)
                 .body("", notNullValue())
@@ -172,21 +245,21 @@ class IntegrationTests {
     }
 
     @Test
-    void retrieves_movies_for_person_with_no_starring_roles() { // Tests GET /people/{id}/movies for a person who has not starred in any movies.
+    void retrieveMoviesForPeopleWithNoRoles() { // Tests GET /people/{id}/movies for a person who has not starred in any movies.
         given().when().get(baseURL + "/people/3/movies") // Person ID 3 is Christopher Nolan.
                 .then().assertThat().statusCode(200)
                 .body("", empty()); // Expect an empty array.
     }
 
     @Test
-    void retrieves_movies_for_non_existent_person() { // Tests GET /people/{id}/movies for a non-existent person ID.
+    void retrieveMoviesForNonExistentPeople() { // Tests GET /people/{id}/movies for a non-existent person ID.
         given().when().get(baseURL + "/people/999/movies") // Non-existent person ID.
                 .then().assertThat().statusCode(200)
                 .body("", empty()); // Expect an empty array.
     }
 
     @Test
-    void retrieves_movies_for_invalid_person_id_format() { // Tests GET /people/{id}/movies with an invalid person ID format.
+    void retrieveMoviesForInvalidPeopleIdFormat() { // Tests GET /people/{id}/movies with an invalid person ID format.
         given().when().get(baseURL + "/people/xyz/movies") // Invalid person ID.
                 .then().assertThat().statusCode(400);
     }

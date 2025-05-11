@@ -29,6 +29,7 @@ class PersonControllerTest {
 
         personController = new PersonController(mockPersonDAO); // Starts a new controller with the mock DAO.
 
+        when(mockCtx.status(any(HttpStatus.class))).thenReturn(mockCtx);
         when(mockCtx.status(anyInt())).thenReturn(mockCtx);
         when(mockCtx.json(any())).thenReturn(mockCtx);
         when(mockCtx.result(anyString())).thenReturn(mockCtx);
@@ -48,7 +49,7 @@ class PersonControllerTest {
         // Verify that ctx.json() was called exactly once with the test peopleList.
         verify(mockCtx, times(1)).json(peopleList);
         // Verify that ctx.status() was called exactly once with HTTP 200 OK.
-        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.OK);
     }
 
     @Test
@@ -63,7 +64,7 @@ class PersonControllerTest {
 
         verify(mockPersonDAO, times(1)).getAllPeople(specificLimit);
         verify(mockCtx, times(1)).json(peopleList);
-        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.OK);
     }
 
     @Test
@@ -76,7 +77,7 @@ class PersonControllerTest {
 
         verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
         verify(mockCtx, times(1)).json(peopleList);
-        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.OK);
     }
 
     @Test
@@ -89,7 +90,20 @@ class PersonControllerTest {
 
         verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
         verify(mockCtx, times(1)).json(peopleList);
-        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.OK);
+    }
+
+    @Test
+    void testGetAllPeople_WithInvalidLimit_Negative() throws SQLException {
+        List<Person> peopleList = new ArrayList<>(); // DAO will be called with the default limit.
+        when(mockCtx.queryParam("limit")).thenReturn("-5"); // Negative limit.
+        when(mockPersonDAO.getAllPeople(DEFAULT_LIMIT)).thenReturn(peopleList);
+
+        personController.getAllPeople(mockCtx);
+
+        verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
+        verify(mockCtx, times(1)).json(peopleList);
+        verify(mockCtx, times(1)).status(HttpStatus.OK);
     }
 
     @Test
@@ -100,7 +114,7 @@ class PersonControllerTest {
         personController.getAllPeople(mockCtx);
 
         verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
-        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR);
         verify(mockCtx, times(1)).result("Database error while fetching people.");
         verify(mockCtx, never()).json(any());
     }
@@ -113,7 +127,7 @@ class PersonControllerTest {
         personController.getAllPeople(mockCtx);
 
         verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
-        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR);
         verify(mockCtx, times(1)).result("Issue with retrieving people data.");
         verify(mockCtx, never()).json(any());
     }
@@ -130,7 +144,7 @@ class PersonControllerTest {
 
         verify(mockPersonDAO, times(1)).getPersonById(personId);
         verify(mockCtx, times(1)).json(testPerson);
-        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.OK);
     }
 
     @Test
@@ -142,7 +156,7 @@ class PersonControllerTest {
         personController.getPersonById(mockCtx);
 
         verify(mockPersonDAO, times(1)).getPersonById(personId);
-        verify(mockCtx, times(1)).status(HttpStatus.NOT_FOUND.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.NOT_FOUND);
         verify(mockCtx, times(1)).result("Person with id " + personId + " not found.");
         verify(mockCtx, never()).json(any());
     }
@@ -156,7 +170,7 @@ class PersonControllerTest {
         personController.getPersonById(mockCtx);
 
         verify(mockPersonDAO, times(1)).getPersonById(personId);
-        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR);
         verify(mockCtx, times(1)).result("Database error while fetching person with id " + String.valueOf(personId));
         verify(mockCtx, never()).json(any());
     }
@@ -168,7 +182,7 @@ class PersonControllerTest {
 
         personController.getPersonById(mockCtx);
 
-        verify(mockCtx, times(1)).status(HttpStatus.BAD_REQUEST.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.BAD_REQUEST);
         verify(mockCtx, times(1)).result("Invalid person ID format.");
         verify(mockPersonDAO, never()).getPersonById(anyInt());
         verify(mockCtx, never()).json(any());
@@ -188,7 +202,7 @@ class PersonControllerTest {
 
         verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
         verify(mockCtx, times(1)).json(testMovies);
-        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.OK);
     }
 
     @Test
@@ -203,7 +217,7 @@ class PersonControllerTest {
 
         verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
         verify(mockCtx, times(1)).json(emptyMovieList);
-        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.OK);
     }
 
     @Test
@@ -217,7 +231,7 @@ class PersonControllerTest {
         personController.getMoviesStarringPerson(mockCtx);
 
         verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
-        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR);
         verify(mockCtx, times(1)).result(expectedErrorMessage);
         verify(mockCtx, never()).json(any());
     }
@@ -231,7 +245,7 @@ class PersonControllerTest {
 
         personController.getMoviesStarringPerson(mockCtx);
 
-        verify(mockCtx, times(1)).status(HttpStatus.BAD_REQUEST.getCode());
+        verify(mockCtx, times(1)).status(HttpStatus.BAD_REQUEST);
         verify(mockCtx, times(1)).result(expectedErrorMessage);
         verify(mockPersonDAO, never()).getMoviesByStarId(anyInt());
         verify(mockCtx, never()).json(any());

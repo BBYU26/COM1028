@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PersonDAOTest {
     private PersonDAO personDAO;
     Seeder seeder;
+    private static final int TOTAL_SEEDED_PEOPLE = 5;
 
     @BeforeEach
     void setUp() {
@@ -33,10 +34,35 @@ class PersonDAOTest {
     }
 
     @Test
-    void testGetAllPeople() throws SQLException { // Tests the getAllPeople method.
-        List<Person> people = personDAO.getAllPeople();
+    void testGetAllPeople_SufficientLimit() throws SQLException { // Test to check getting all seeded people when the limit is sufficient.
+        List<Person> people = personDAO.getAllPeople(TOTAL_SEEDED_PEOPLE + 5); // Limit greater than seeded.
         assertNotNull(people, "People list should not be null.");
-        assertEquals(5, people.size(), "There should be 5 people in the list.");
+        assertEquals(TOTAL_SEEDED_PEOPLE, people.size(), "Should return all " + TOTAL_SEEDED_PEOPLE + " seeded people.");
+    }
+
+    @Test
+    void testGetAllPeople_WithSpecificLimit() throws SQLException { // Test for a specific limit smaller than the total.
+        int specificLimit = 3;
+        assertTrue(specificLimit < TOTAL_SEEDED_PEOPLE, "Test requires specificLimit to be less than total seeded people.");
+        List<Person> people = personDAO.getAllPeople(specificLimit);
+        assertNotNull(people, "People list should not be null.");
+        assertEquals(specificLimit, people.size(), "Should return " + specificLimit + " people when limit is " + specificLimit + ".");
+    }
+
+    @Test
+    void testGetAllPeople_WithLimitZero() throws SQLException { // Test for a limit of 0.
+        int zeroLimit = 0;
+        List<Person> people = personDAO.getAllPeople(zeroLimit);
+        assertNotNull(people, "People list should not be null.");
+        assertEquals(0, people.size(), "Should return 0 people when limit is 0.");
+    }
+
+    @Test
+    void testGetAllPeople_LimitGreaterThanAvailable() throws SQLException { // Test for a limit greater than available records.
+        int limitGreaterThanAvailable = TOTAL_SEEDED_PEOPLE + 10;
+        List<Person> people = personDAO.getAllPeople(limitGreaterThanAvailable);
+        assertNotNull(people, "People list should not be null.");
+        assertEquals(TOTAL_SEEDED_PEOPLE, people.size(), "Should return all available people (" + TOTAL_SEEDED_PEOPLE + ") when limit is greater than available.");
     }
 
     @Test
