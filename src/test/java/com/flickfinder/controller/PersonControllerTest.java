@@ -6,6 +6,7 @@ import com.flickfinder.dao.PersonDAO;
 import com.flickfinder.model.Movie;
 import com.flickfinder.model.Person;
 import io.javalin.http.Context;
+import io.javalin.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,7 @@ class PersonControllerTest {
     private PersonDAO mockPersonDAO;
     private Context mockCtx;
     private PersonController personController;
+    private static final int DEFAULT_LIMIT = 50;
 
     @BeforeEach
     void setUp() {
@@ -33,72 +35,114 @@ class PersonControllerTest {
     }
 
     @Test
-    void testGetAllPeople() throws SQLException {
+    void testGetAllPeople_DefaultLimit() throws SQLException {
+        List<Person> peopleList = new ArrayList<>(); // Create a new list to store Person objects.
+        peopleList.add(new Person(1, "Test One", 1958));
+        when(mockCtx.queryParam("limit")).thenReturn(null); // Simulate that no 'limit' parameter is provided.
+        when(mockPersonDAO.getAllPeople(DEFAULT_LIMIT)).thenReturn(peopleList);
+
+        personController.getAllPeople(mockCtx); // Call the controller method being tested.
+
+        // Verify that personDAO.getAllPeople() was called exactly once with the DEFAULT_LIMIT.
+        verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
+        // Verify that ctx.json() was called exactly once with the test peopleList.
+        verify(mockCtx, times(1)).json(peopleList);
+        // Verify that ctx.status() was called exactly once with HTTP 200 OK.
+        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+    }
+
+    @Test
+    void testGetAllPeople_WithValidLimit() throws SQLException {
         List<Person> peopleList = new ArrayList<>();
         peopleList.add(new Person(1, "Test One", 1958));
-        peopleList.add(new Person(2, "Test Two", 1937));
+        int specificLimit = 10;
+        when(mockCtx.queryParam("limit")).thenReturn(String.valueOf(specificLimit));
+        when(mockPersonDAO.getAllPeople(specificLimit)).thenReturn(peopleList);
 
-        when(mockPersonDAO.getAllPeople()).thenReturn(peopleList);
-        personController.getAllPeople(mockCtx); // Calls the controller method.
+        personController.getAllPeople(mockCtx);
 
-        verify(mockPersonDAO, times(1)).getAllPeople(); // Verifies that personDAO.getAllPeople() was called only once.
-        verify(mockCtx, times(1)).json(peopleList); // Verifies that ctx.json() was called in the peopleList.
-        verify(mockCtx, times(1)).status(200); // Verify that ctx.status(200) was called.
+        verify(mockPersonDAO, times(1)).getAllPeople(specificLimit);
+        verify(mockCtx, times(1)).json(peopleList);
+        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+    }
+
+    @Test
+    void testGetAllPeople_WithInvalidLimit_NotANumber() throws SQLException {
+        List<Person> peopleList = new ArrayList<>(); // DAO will be called with the default limit.
+        when(mockCtx.queryParam("limit")).thenReturn("xyz");
+        when(mockPersonDAO.getAllPeople(DEFAULT_LIMIT)).thenReturn(peopleList);
+
+        personController.getAllPeople(mockCtx);
+
+        verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
+        verify(mockCtx, times(1)).json(peopleList);
+        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
+    }
+
+    @Test
+    void testGetAllPeople_WithInvalidLimit_Zero() throws SQLException {
+        List<Person> peopleList = new ArrayList<>(); // DAO will be called with the default limit.
+        when(mockCtx.queryParam("limit")).thenReturn("0");
+        when(mockPersonDAO.getAllPeople(DEFAULT_LIMIT)).thenReturn(peopleList);
+
+        personController.getAllPeople(mockCtx);
+
+        verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
+        verify(mockCtx, times(1)).json(peopleList);
+        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
     }
 
     @Test
     void testGetAllPeople_SQLException() throws SQLException {
-        when(mockPersonDAO.getAllPeople()).thenThrow(new SQLException("Database connection failed."));
-        when(mockCtx.status(500)).thenReturn(mockCtx);
-        when(mockCtx.result(anyString())).thenReturn(mockCtx);
-        personController.getAllPeople(mockCtx); // Calls the controller method.
+        when(mockCtx.queryParam("limit")).thenReturn(null); // Test with a default limit path.
+        when(mockPersonDAO.getAllPeople(DEFAULT_LIMIT)).thenThrow(new SQLException("Database connection failed."));
 
-        verify(mockPersonDAO, times(1)).getAllPeople(); // Verify that personDAO.getAllPeople() was called.
-        verify(mockCtx, times(1)).status(500); // Verify that ctx.status(500) was called.
-        verify(mockCtx, times(1)).result("Database error while fetching people."); // Verify that ctx.result() was called with expected error message.
-        verify(mockCtx, never()).json(any()); // Verify that ctx.json() was not called in case of an error.
+        personController.getAllPeople(mockCtx);
+
+        verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
+        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+        verify(mockCtx, times(1)).result("Database error while fetching people.");
+        verify(mockCtx, never()).json(any());
     }
 
     @Test
     void testGetAllPeople_DAOReturnsNull() throws SQLException {
-        when(mockPersonDAO.getAllPeople()).thenReturn(null);
-        when(mockCtx.status(500)).thenReturn(mockCtx);
-        personController.getAllPeople(mockCtx); // Calls the controller method.
+        when(mockCtx.queryParam("limit")).thenReturn(null); // Test with a default limit path.
+        when(mockPersonDAO.getAllPeople(DEFAULT_LIMIT)).thenReturn(null);
 
-        verify(mockPersonDAO, times(1)).getAllPeople(); // Verify that personDAO.getAllPeople() was called.
-        verify(mockCtx, times(1)).status(500); // Verify that ctx.status(500) was called.
-        verify(mockCtx, times(1)).result("Issue with retrieving people data."); // Verify that ctx.result() was called.
-        verify(mockCtx, never()).json(any()); // Verify that ctx.json() was not called.
+        personController.getAllPeople(mockCtx);
+
+        verify(mockPersonDAO, times(1)).getAllPeople(DEFAULT_LIMIT);
+        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+        verify(mockCtx, times(1)).result("Issue with retrieving people data.");
+        verify(mockCtx, never()).json(any());
     }
 
     @Test
-    void testGetPersonById() throws SQLException {
+    void testGetPersonById_Found() throws SQLException {
         int personId = 1;
         Person testPerson = new Person(personId, "Test Person", 1970);
 
         when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
         when(mockPersonDAO.getPersonById(personId)).thenReturn(testPerson);
-        when(mockCtx.json(any(Person.class))).thenReturn(mockCtx);
 
         personController.getPersonById(mockCtx);
 
         verify(mockPersonDAO, times(1)).getPersonById(personId);
         verify(mockCtx, times(1)).json(testPerson);
-        verify(mockCtx, times(1)).status(200);
+        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
     }
 
     @Test
     void testGetPersonById_NotFound() throws SQLException {
-        int personId = 99; // An id which does not exist.
+        int personId = 99;
         when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
         when(mockPersonDAO.getPersonById(personId)).thenReturn(null);
-        when(mockCtx.status(404)).thenReturn(mockCtx);
-        when(mockCtx.result(anyString())).thenReturn(mockCtx);
 
         personController.getPersonById(mockCtx);
 
         verify(mockPersonDAO, times(1)).getPersonById(personId);
-        verify(mockCtx, times(1)).status(404);
+        verify(mockCtx, times(1)).status(HttpStatus.NOT_FOUND.getCode());
         verify(mockCtx, times(1)).result("Person with id " + personId + " not found.");
         verify(mockCtx, never()).json(any());
     }
@@ -108,38 +152,34 @@ class PersonControllerTest {
         int personId = 1;
         when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
         when(mockPersonDAO.getPersonById(personId)).thenThrow(new SQLException("Database connection failed."));
-        when(mockCtx.result(anyString())).thenReturn(mockCtx);
-        when(mockCtx.status(500)).thenReturn(mockCtx);
 
         personController.getPersonById(mockCtx);
 
         verify(mockPersonDAO, times(1)).getPersonById(personId);
-        verify(mockCtx, times(1)).status(500);
-        verify(mockCtx, times(1)).result("Database error while fetching person with id " + personId);
+        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+        verify(mockCtx, times(1)).result("Database error while fetching person with id " + String.valueOf(personId));
         verify(mockCtx, never()).json(any());
     }
 
     @Test
     void testGetPersonById_InvalidIdFormat() throws SQLException {
-        String invalidIdParameter = "abc";
+        String invalidIdParameter = "xyz";
         when(mockCtx.pathParam("id")).thenReturn(invalidIdParameter);
-        when(mockCtx.result(anyString())).thenReturn(mockCtx);
-        when(mockCtx.status(400)).thenReturn(mockCtx);
 
         personController.getPersonById(mockCtx);
 
-        verify(mockCtx, times(1)).status(400);
+        verify(mockCtx, times(1)).status(HttpStatus.BAD_REQUEST.getCode());
         verify(mockCtx, times(1)).result("Invalid person ID format.");
         verify(mockPersonDAO, never()).getPersonById(anyInt());
         verify(mockCtx, never()).json(any());
     }
 
     @Test
-    void testGetMoviesStarringPerson() throws SQLException { // Tests getMoviesStarringPerson when movies are found for a person.
+    void testGetMoviesStarringPerson_MoviesFound() throws SQLException {
         int personId = 1;
         List<Movie> testMovies = new ArrayList<>();
-        testMovies.add(new Movie(10, "Test One", 2020));
-        testMovies.add(new Movie(11, "Test Two", 2021));
+        testMovies.add(new Movie(10, "Movie One", 2020));
+        testMovies.add(new Movie(11, "Movie Two", 2021));
 
         when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
         when(mockPersonDAO.getMoviesByStarId(personId)).thenReturn(testMovies);
@@ -148,11 +188,11 @@ class PersonControllerTest {
 
         verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
         verify(mockCtx, times(1)).json(testMovies);
-        verify(mockCtx, times(1)).status(200);
+        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
     }
 
     @Test
-    void testGetMoviesStarringPerson_NoMoviesFound() throws SQLException { // Tests getMoviesStarringPerson when a person has starred in no movies, an empty list is returned.
+    void testGetMoviesStarringPerson_NoMoviesFound() throws SQLException {
         int personId = 2;
         List<Movie> emptyMovieList = Collections.emptyList();
 
@@ -163,13 +203,12 @@ class PersonControllerTest {
 
         verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
         verify(mockCtx, times(1)).json(emptyMovieList);
-        verify(mockCtx, times(1)).status(200);
+        verify(mockCtx, times(1)).status(HttpStatus.OK.getCode());
     }
 
     @Test
-    void testGetMoviesStarringPerson_SQLException() throws SQLException { // Tests getMoviesStarringPerson when the DAO throws an SQLException.
+    void testGetMoviesStarringPerson_SQLException() throws SQLException {
         int personId = 3;
-        // This message should match the PersonController's getMoviesStarringPerson SQLException message.
         String expectedErrorMessage = "Database error occurred while fetching movies for person ID: " + personId + ".";
 
         when(mockCtx.pathParam("id")).thenReturn(String.valueOf(personId));
@@ -178,22 +217,21 @@ class PersonControllerTest {
         personController.getMoviesStarringPerson(mockCtx);
 
         verify(mockPersonDAO, times(1)).getMoviesByStarId(personId);
-        verify(mockCtx, times(1)).status(500);
+        verify(mockCtx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
         verify(mockCtx, times(1)).result(expectedErrorMessage);
         verify(mockCtx, never()).json(any());
     }
 
     @Test
-    void testGetMoviesStarringPerson_InvalidPersonIdFormat() throws SQLException { // Tests getMoviesStarringPerson when the person ID in the path is invalid.
+    void testGetMoviesStarringPerson_InvalidPersonIdFormat() throws SQLException {
         String invalidPersonId = "xyz";
-        // This message should match the PersonController's getMoviesStarringPerson NumberFormatException message.
         String expectedErrorMessage = "Invalid person ID format for movie lookup.";
 
         when(mockCtx.pathParam("id")).thenReturn(invalidPersonId);
 
         personController.getMoviesStarringPerson(mockCtx);
 
-        verify(mockCtx, times(1)).status(400);
+        verify(mockCtx, times(1)).status(HttpStatus.BAD_REQUEST.getCode());
         verify(mockCtx, times(1)).result(expectedErrorMessage);
         verify(mockPersonDAO, never()).getMoviesByStarId(anyInt());
         verify(mockCtx, never()).json(any());

@@ -8,6 +8,7 @@ import io.javalin.http.Context;
 import com.flickfinder.dao.MovieDAO;
 import com.flickfinder.model.Movie;
 import com.flickfinder.model.Person;
+import io.javalin.http.HttpStatus;
 
 /**
  * The controller for the movie endpoints.
@@ -27,12 +28,8 @@ import com.flickfinder.model.Person;
  */
 
 public class MovieController {
-
-    /**
-     * The movie data access object.
-     */
-
     private final MovieDAO movieDAO;
+    private static final int DEFAULT_LIMIT = 50;
 
     /**
      * Constructs a MovieController object and initializes the movieDAO.
@@ -46,13 +43,32 @@ public class MovieController {
      *
      * @param ctx the Javalin context
      */
-    public void getAllMovies(Context ctx) {
+    public void getAllMovies(Context ctx) { // Returns a list of all movies in the database, supporting a 'limit' parameter.
+        int limit;
+        String limitParam = ctx.queryParam("limit"); // Get the 'limit' parameter.
+
+        if (limitParam != null) {
+            try {
+                int parsedLimit = Integer.parseInt(limitParam);
+                if (parsedLimit > 0) {
+                    limit = parsedLimit; // Use valid positive limit.
+                } else {
+                    limit = DEFAULT_LIMIT; // Non-positive limit, use default.
+                }
+            } catch (NumberFormatException e) {
+                limit = DEFAULT_LIMIT; // Not a number, use the default.
+            }
+        } else {
+            limit = DEFAULT_LIMIT; // No limit parameter, use default.
+        }
+
         try {
-            ctx.json(movieDAO.getAllMovies());
+            List<Movie> movies = movieDAO.getAllMovies(limit); // Call DAO with the determined limit.
+            ctx.json(movies);
+            ctx.status(HttpStatus.OK); // HTTP 200 - OK.
         } catch (SQLException e) {
-            ctx.status(500);
-            ctx.result("Database error");
             e.printStackTrace();
+            ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).result("Database error occurred while fetching movies."); // HTTP 500.
         }
     }
 
@@ -62,42 +78,48 @@ public class MovieController {
      * @param ctx the Javalin context
      */
     public void getMovieById(Context ctx) {
-
-        int id = Integer.parseInt(ctx.pathParam("id"));
         try {
-            Movie movie = movieDAO.getMovieById(id);
-            if (movie == null) {
-                ctx.status(404);
-                ctx.result("Movie not found");
+            String idParam = ctx.pathParam("id");
+            int id;
+            try {
+                id = Integer.parseInt(idParam);
+            } catch (NumberFormatException e) {
+                ctx.status(HttpStatus.BAD_REQUEST).result("Invalid movie ID format."); // HTTP 400.
                 return;
             }
-            ctx.json(movieDAO.getMovieById(id));
+
+            Movie movie = movieDAO.getMovieById(id);
+            if (movie == null) {
+                ctx.status(HttpStatus.NOT_FOUND).result("Movie with ID: " + id + " not found."); // HTTP 404.
+            } else {
+                ctx.json(movie);
+                ctx.status(HttpStatus.OK); // HTTP 200.
+            }
         } catch (SQLException e) {
-            ctx.status(500);
-            ctx.result("Database error");
             e.printStackTrace();
+            ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).result("Database error occurred while fetching movie with ID: " + ctx.pathParam("id") + "."); // HTTP 500.
         }
     }
 
-    public void getPeopleByMovieId(Context ctx) {
+    public void getPeopleByMovieId(Context ctx) { // Handles the HTTP GET request to retrieve all stars for a specific movie.
         try {
-            String movieIdParam = ctx.pathParam("id"); // "id" is the placeholder in /movies/{id}/stars.
+            String movieIdParam = ctx.pathParam("id");
             int movieId;
-
             try {
                 movieId = Integer.parseInt(movieIdParam);
             } catch (NumberFormatException e) {
-                ctx.status(400).result("Invalid movie ID format for stars lookup.");
+                ctx.status(HttpStatus.BAD_REQUEST).result("Invalid movie ID format for stars lookup."); // HTTP 400.
                 return;
             }
 
-            List<Person> stars = movieDAO.getStarsByMovieId(movieId); // If no stars are found, it returns an empty list.
+            List<Person> stars = movieDAO.getStarsByMovieId(movieId);
 
             ctx.json(stars);
-            ctx.status(200);
+            ctx.status(HttpStatus.OK); // HTTP 200 - OK.
+
         } catch (SQLException e) {
             e.printStackTrace();
-            ctx.status(500).result("Database error occurred while fetching stars for movie ID: " + ctx.pathParam("id") + ".");
+            ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).result("Database error occurred while fetching stars for movie ID: " + ctx.pathParam("id") + "."); // HTTP 500.
         }
     }
 }

@@ -4,8 +4,10 @@ import static org.mockito.Mockito.*;
 
 import java.sql.SQLException;
 
+import com.flickfinder.model.Movie;
 import com.flickfinder.model.Person;
 import com.flickfinder.dao.MovieDAO;
+import io.javalin.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import io.javalin.http.Context;
@@ -19,31 +21,17 @@ import java.util.List;
  */
 
 class MovieControllerTest {
-
-    /**
-     * The context object, later we will mock it.
-     */
     private Context ctx;
-
-    /**
-     * The movie data access object.
-     */
     private MovieDAO movieDAO;
-
-    /**
-     * The movie controller.
-     */
-
     private MovieController movieController;
+    private static final int DEFAULT_LIMIT = 50;
 
     @BeforeEach
     void setUp() {
-        // We create a mock of the MovieDAO class.
         movieDAO = mock(MovieDAO.class);
-        // We create a mock of the Context class.
         ctx = mock(Context.class);
 
-        // We create an instance of the MovieController class and pass the mock object
+        // Create an instance of the MovieController class and pass the mock object.
         movieController = new MovieController(movieDAO);
 
         when(ctx.status(anyInt())).thenReturn(ctx);
@@ -55,15 +43,77 @@ class MovieControllerTest {
      * Tests the getAllMovies method.
      * We expect to get a list of all movies in the database.
      */
+    @Test
+    void testGetAllMovies_DefaultLimit() throws SQLException {
+        List<Movie> dummyMovies = new ArrayList<>();
+        dummyMovies.add(new Movie(1, "Movie One", 2000));
+
+        when(ctx.queryParam("limit")).thenReturn(null); // Simulate no limit parameter.
+        // Expect DAO to be called with the controller's default limit.
+        when(movieDAO.getAllMovies(DEFAULT_LIMIT)).thenReturn(dummyMovies);
+
+        movieController.getAllMovies(ctx);
+
+        verify(movieDAO, times(1)).getAllMovies(DEFAULT_LIMIT);
+        verify(ctx, times(1)).json(dummyMovies);
+        verify(ctx, times(1)).status(HttpStatus.OK.getCode());
+    }
 
     @Test
-    void testGetAllMovies() {
+    void testGetAllMovies_WithValidLimit() throws SQLException {
+        List<Movie> testMovies = new ArrayList<>();
+        testMovies.add(new Movie(1, "Movie One", 2000));
+        int specificLimit = 10;
+
+        when(ctx.queryParam("limit")).thenReturn(String.valueOf(specificLimit));
+        when(movieDAO.getAllMovies(specificLimit)).thenReturn(testMovies);
+
         movieController.getAllMovies(ctx);
-        try {
-            verify(movieDAO).getAllMovies();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
+
+        verify(movieDAO, times(1)).getAllMovies(specificLimit);
+        verify(ctx, times(1)).json(testMovies);
+        verify(ctx, times(1)).status(HttpStatus.OK.getCode());
+    }
+
+    @Test
+    void testGetAllMovies_WithInvalidLimit_NotANumber() throws SQLException {
+        List<Movie> testMovies = new ArrayList<>(); // DAO will be called with the default limit.
+
+        when(ctx.queryParam("limit")).thenReturn("xyz"); // Invalid limit.
+        when(movieDAO.getAllMovies(DEFAULT_LIMIT)).thenReturn(testMovies);
+
+        movieController.getAllMovies(ctx);
+
+        verify(movieDAO, times(1)).getAllMovies(DEFAULT_LIMIT);
+        verify(ctx, times(1)).json(testMovies);
+        verify(ctx, times(1)).status(HttpStatus.OK.getCode());
+    }
+
+    @Test
+    void testGetAllMovies_WithInvalidLimit_Zero() throws SQLException {
+        List<Movie> testMovies = new ArrayList<>(); // DAO will be called with the default limit.
+
+        when(ctx.queryParam("limit")).thenReturn("0"); // Invalid limit (non-positive).
+        when(movieDAO.getAllMovies(DEFAULT_LIMIT)).thenReturn(testMovies);
+
+        movieController.getAllMovies(ctx);
+
+        verify(movieDAO, times(1)).getAllMovies(DEFAULT_LIMIT);
+        verify(ctx, times(1)).json(testMovies);
+        verify(ctx, times(1)).status(HttpStatus.OK.getCode());
+    }
+
+    @Test
+    void testGetAllMovies_SQLException() throws SQLException {
+        when(ctx.queryParam("limit")).thenReturn(null); // Test with a default limit path.
+        when(movieDAO.getAllMovies(DEFAULT_LIMIT)).thenThrow(new SQLException("DB error"));
+
+        movieController.getAllMovies(ctx);
+
+        verify(movieDAO, times(1)).getAllMovies(DEFAULT_LIMIT);
+        verify(ctx, times(1)).status(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+        verify(ctx, times(1)).result("Database error occurred while fetching movies.");
+        verify(ctx, never()).json(any());
     }
 
     /**
@@ -116,7 +166,6 @@ class MovieControllerTest {
      *
      * @throws SQLException
      */
-
     @Test
     void testThrows404ExceptionWhenNoMovieFound() throws SQLException {
         when(ctx.pathParam("id")).thenReturn("1");

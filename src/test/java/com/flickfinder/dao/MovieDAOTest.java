@@ -20,17 +20,12 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 
 class MovieDAOTest {
-
-    /**
-     * The movie data access object.
-     */
-
     private MovieDAO movieDAO;
+    private static final int DEFAULT_TEST_LIMIT = 50;
 
     /**
      * Seeder
      */
-
     Seeder seeder;
 
     /**
@@ -56,14 +51,38 @@ class MovieDAOTest {
      * At this point, we avoid checking the actual content of the list.
      */
     @Test
-    void testGetAllMovies() {
+    void testGetAllMovies_DefaultLimit() { // Tests the getAllMovies method with a limit that should retrieve all seeded movies.
         try {
-            List<Movie> movies = movieDAO.getAllMovies();
-            assertNotNull(movies);
-            assertEquals(5, movies.size());
+            // Call getAllMovies with a limit that is greater than or equal to the number of seeded movies.
+            List<Movie> movies = movieDAO.getAllMovies(DEFAULT_TEST_LIMIT);
+            assertNotNull(movies, "The list of movies should not be null.");
+            assertEquals(5, movies.size(), "Should return 5 movies as per seeder data when limit is sufficient.");
         } catch (SQLException e) {
-            fail("SQLException thrown");
-            e.printStackTrace();
+            fail("SQLException thrown: " + e.getMessage());
+        }
+    }
+
+    @Test
+    void testGetAllMovies_WithSpecificLimit() { // Tests the getAllMovies method with a specific limit smaller than the total.
+        try {
+            int specificLimit = 3;
+            List<Movie> movies = movieDAO.getAllMovies(specificLimit);
+            assertNotNull(movies, "The list of movies should not be null.");
+            assertEquals(specificLimit, movies.size(), "Should return " + specificLimit + " movies when limit is " + specificLimit + ".");
+        } catch (SQLException e) {
+            fail("SQLException thrown: " + e.getMessage());
+        }
+    }
+
+    @Test
+    void testGetAllMovies_WithLimitZero() { // Tests the getAllMovies method with a limit of 0.
+        try {
+            int zeroLimit = 0;
+            List<Movie> movies = movieDAO.getAllMovies(zeroLimit);
+            assertNotNull(movies, "The list of movies should not be null.");
+            assertEquals(0, movies.size(), "Should return 0 movies when limit is 0.");
+        } catch (SQLException e) {
+            fail("SQLException thrown: " + e.getMessage());
         }
     }
 

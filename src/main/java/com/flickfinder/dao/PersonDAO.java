@@ -20,21 +20,26 @@ public class PersonDAO {
         connection = database.getConnection();
     }
 
-    public List<Person> getAllPeople() throws SQLException { // Gets a list of all the people in the database, limited to 50.
+    public List<Person> getAllPeople(int limit) throws SQLException { // Retrieves a list of all people from the database, applying a limit.
         List<Person> people = new ArrayList<>();
-        String sqlQuery = "SELECT id, name, birth FROM people LIMIT 50";
+        // SQL query with a placeholder for the limit.
+        String sqlQuery = "SELECT id, name, birth FROM people LIMIT ?";
 
-        try (Statement statement = connection.createStatement();
-             ResultSet rs = statement.executeQuery(sqlQuery);) {
-            while (rs.next()) { // Iterates through the query results.
-                int id = rs.getInt("id");
-                String name = rs.getString("name");
-                int birth = rs.getInt("birth");
+        // Using try-with-resources for PreparedStatement and ResultSet.
+        try (PreparedStatement ps = connection.prepareStatement(sqlQuery)) { // Changed from Statement to PreparedStatement.
+            ps.setInt(1, limit); // Set the limit parameter.
 
-                Person person = new Person(id, name, birth); // Creates a new person object and adds it to the list.
-                people.add(person);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int id = rs.getInt("id");
+                    String name = rs.getString("name");
+                    int birth = rs.getInt("birth");
+
+                    Person person = new Person(id, name, birth); // Creates a new person object and adds it to the list.
+                    people.add(person);
+                }
             }
-        } // The statement and rs are automatically closed here due to using a try-with-resources block.
+        } // PreparedStatement and ResultSet are automatically closed.
         return people;
     }
 
@@ -55,7 +60,7 @@ public class PersonDAO {
                     person = new Person(id, name, birth); // Creates a new person object.
                 }
             }
-        } // rs and ps are automatically closed due to using a try-with-resources block.
+        } // rs and ps are automatically closed by the try-with-resources block.
         return person;
     }
 
