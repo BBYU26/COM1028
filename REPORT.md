@@ -126,7 +126,11 @@ output results to reduce data transfer. [4]
 ## 3. References
 
 [1] JetBrains. "Maven." JetBrains. https://www.jetbrains.com/help/idea/maven-support.html [accessed May 9, 2025]
+
 [2] Oracle. "The try-with-resources Statement." Oracle. https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html [accessed May 9, 2025]
+
 [3] Mirko Rischke. "How to write good tests." GitHub. https://github.com/mockito/mockito/wiki/How-to-write-good-tests [accessed May 10, 2025]
+
 [4] Adam Newman & Oliver Winks. "Green software." Green Software Foundation. https://surreylearn.surrey.ac.uk/content/enforced/267649-COM1028_2024-5_SEMR2_2/week_10/lecture_10.pdf?isCourseFile=true&ou=267649 [accessed May 12, 2025]
+
 [5] GDPR. "General Data Protection Regulation GDPR." GDPR. https://gdpr-info.eu/ [accessed May 12, 2025]
