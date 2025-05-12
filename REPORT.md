@@ -31,7 +31,7 @@ ratings, years, or the main actors (or his favourites).
 Sylvia is a 23-year-old professional actor, working on small-scale movie productions. She is extremely passionate about
 her career, having studied acting in college before going straight into work at a film studio.
 
-Since she is young and regularly online with frequent contact with technology, she is very familiar with technology, 
+Since she is young and regularly online with frequent contact with technology, she is very familiar with technology,
 especially with the tools relevant to the film world.
 
 Sylvia's interest in FlickFinder is largely professional; she views it as a tool to help research films for reference,
@@ -41,13 +41,13 @@ learn from director and actor histories, or find specific movie details to suppo
 
 **Friday night movie search**
 
-After a week of hard work, Alfred is looking for a movie to enjoy on a Friday evening to relax and unwind. He does not have the time to slowly browse all of IMDB, so he uses FlickFinder to quickly 
+After a week of hard work, Alfred is looking for a movie to enjoy on a Friday evening to relax and unwind. He does not have the time to slowly browse all of IMDB, so he uses FlickFinder to quickly
 find a recommendation.
 
-He decides that he wants to watch a movie starring Tom Hanks, so he navigates to the "People" section in the FlickFinder app and enters "Tom Hanks." This brings up the profile page of Tom Hanks 
+He decides that he wants to watch a movie starring Tom Hanks, so he navigates to the "People" section in the FlickFinder app and enters "Tom Hanks." This brings up the profile page of Tom Hanks
 and all the movies he has starred in. Alfred scrolls through the list and recognises a lot of movies that he has already seen, but is still looking for one which he might have missed.
 
-Since Alfred knows that he has watched all the movies starring Tom Hanks before 2010, he puts in 2010 and looks for only movies released after that. Interested in the best movies first, he sorts by 
+Since Alfred knows that he has watched all the movies starring Tom Hanks before 2010, he puts in 2010 and looks for only movies released after that. Interested in the best movies first, he sorts by
 highest rated movies as well to get all the movies starring Tom Hanks, released after 2010, in descending rated order.
 
 Within a few minutes, Alfred has quickly found the movie he wants to watch for the night and settle in to relax.
@@ -56,39 +56,43 @@ Within a few minutes, Alfred has quickly found the movie he wants to watch for t
 
 ### User Story 1
 
-** [add user story title ]**
+**Normal user with personal account**
 
-[add user story description ]
+As a normal user with a personal account, I want to get information on a specific movie so that I can see its release year and rating.
 
 ### User Story 2
 
-** [add user story title ]**
+**Guest user**
 
-[add user story description ]
+As a guest user, I want to see a list of all the movies available with their titles and ratings, so that I can quickly get a sense of what movies FlickFinder has available to search through before
+making an account.
 
 ### User Story 3
 
-** [add user story title ]**
+**Student user with academic account**
 
-[add user story description ]
+As a student user with an academic account, I need to see a list of movies from a specific year, ordered by ratings, so I can quickly get a list of all the influential and popular films for my
+research.
 
 ### User Story 4
 
-** [add user story title ]**
+**Professional user with a company account**
 
-[add user story description ]
+As a professional user with a company account (such as a film journalist), I need to see the full profile of a specific person (actor or a director), so that I can gather the information I need on
+a specific person before an interview with them, or for my article on them.
 
 ### User Story 5
 
-** [add user story title ]**
+**Guest user**
 
-[add user story description ]
+As a guest user who is new to FlickFinder, I want to see a list of all the people avaliable on FlickFinder, so that I can see the range of people avaliable on the platform, such as if FlickFinder
+only focuses on Hollywood actors.
 
 ### User Story 6
 
-** [add user story title ]**
+**Normal user with personal account**
 
-[add user story description ]
+As a normal user looking for a film to watch, I want to see a list of actors starring in a specific movie I've selected, so that I can see if there are any stars I like in the movie.
 
 ## 2 Critical Analysis and Reflection
 
