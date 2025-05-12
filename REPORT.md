@@ -98,7 +98,13 @@ As a normal user looking for a film to watch, I want to see a list of actors sta
 
 ### 2.1 Reflection
 
-[Insert a brief reflection succinctly covering what went well in this project and what could be improved.]
+This project's main focus was developing FlickFinder's back-end API using Java and Javalin, with queries to the SQLite movie database for movie, person, and rating data. While I have used MySQL before, writing SQLite queries for this project expanded my experience with additional database management systems. I used IntelliJ IDEA on Windows as my main IDE and initially encountered some issues with installing Maven dependencies. Debugging these setup issues and learning to configure my IDE for the project properly was an important learning point for future projects.
+
+The separation of responsibilities between Controllers and Data Access Objects (DAOs) went particularly well. This separation made the code more manageable, with the DAOs handling all SQL logic and allowing the Controllers to focus solely on request and response handling. In particular, I learned a lot from implementing try-with-resources for efficient database connection and statement management. I learned how this was important for ensuring resources were properly closed and for maintaining resource efficiency. It was also my first time using Mockito, which was extremely useful for isolating unit tests, especially for controllers, by separating the tests from the actual database.
+
+The C.2 requirement was the hardest part of the project for me. Adding support for more complex SQL queries meant I needed to change a significant amount of previous code, including joining the movies and ratings tables, applying multiple filters, correctly ordering the results by rating, and implementing limits on how many results to show at once. However, C.2 also gave me the opportunity to practise inheritance with the MovieRating model.
+
+If I were to redo this project, I would aim to approach it with all requirements in mind from the start, rather than addressing them incrementally. That way, I could account for the C.2 requirements earlier in the design process and potentially prevent having to rewrite such a significant portion of code later on.
 
 ### 2.2 Professional Aspects
 
@@ -107,3 +113,4 @@ As a normal user looking for a film to watch, I want to see a list of actors sta
 ## 3. References
 
 [use a know referencing style, for example APA, Harvard, etc.]
+Grammarly
