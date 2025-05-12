@@ -41,7 +41,16 @@ learn from director and actor histories, or find specific movie details to suppo
 
 **Friday night movie search**
 
-After a week of hard work, Alfred is looking for a movie to enjoy on a Friday evening. He has a few actors which are his all time favourites and is looking for a new movie he has not watched before, which included his well like actors.
+After a week of hard work, Alfred is looking for a movie to enjoy on a Friday evening to relax and unwind. He does not have the time to slowly browse all of IMDB, so he uses FlickFinder to quickly 
+find a recommendation.
+
+He decides that he wants to watch a movie starring Tom Hanks, so he navigates to the "People" section in the FlickFinder app and enters "Tom Hanks." This brings up the profile page of Tom Hanks 
+and all the movies he has starred in. Alfred scrolls through the list and recognises a lot of movies that he has already seen, but is still looking for one which he might have missed.
+
+Since Alfred knows that he has watched all the movies starring Tom Hanks before 2010, he puts in 2010 and looks for only movies released after that. Interested in the best movies first, he sorts by 
+highest rated movies as well to get all the movies starring Tom Hanks, released after 2010, in descending rated order.
+
+Within a few minutes, Alfred has quickly found the movie he wants to watch for the night and settle in to relax.
 
 ## 1.3 User Stories
 
